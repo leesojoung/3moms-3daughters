@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>엄마딸여행</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:linear-gradient(165deg,#fff1e4 0%,#fbd3bd 50%,#f3a99a 100%);color:#5a3328;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.ck{font-size:13px;letter-spacing:4px;color:#c26a5c;font-weight:700}
+.heart{font-size:22px;color:#d9786a;margin-top:12px;line-height:1}
+.ct{font-size:44px;font-weight:900;letter-spacing:-1px;margin-top:6px}
+.cl{width:40px;height:2px;background:#d9786a;margin:18px auto 0;border-radius:2px}
+.cp{font-size:17px;margin-top:10px;font-weight:700}
+.cd{font-size:15px;margin-top:6px;opacity:.85}
+form{margin-top:34px;width:100%;max-width:280px}
+input[type=password]{width:100%;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-size:16px;text-align:center;background:rgba(255,255,255,.85);color:#4a2c22;box-shadow:0 2px 8px rgba(160,80,60,.15);outline:none}
+input[type=password]:focus{background:#fff;box-shadow:0 0 0 3px rgba(217,120,106,.35)}
+button{margin-top:10px;width:100%;border:0;border-radius:999px;padding:13px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:#d9786a;cursor:pointer;box-shadow:0 2px 8px rgba(160,80,60,.25)}
+button:disabled{opacity:.6}
+label{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;font-size:13.5px;color:#8a4d3f}
+.err{min-height:20px;margin-top:10px;font-size:14px;font-weight:700;color:#b8372b}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+</style></head><body>
+<div class="ck">MOM &amp; DAUGHTER</div><div class="heart">♡</div><div class="ct">엄마딸여행</div><div class="cl"></div><div class="cp">나트랑 · 달랏</div><div class="cd">2026. 12. 15 (화) – 12. 20 (일)</div>
+<form id="f" autocomplete="off">
+<input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autofocus>
+<button id="b" type="submit">입장하기</button>
+<label><input type="checkbox" id="rm" checked> 이 기기에서 기억하기</label>
+<div class="err" id="e"></div>
+</form>
+<script>
+var P=/*PAYLOAD*/null;
+(function(){
+ var KEY='tripkey:'+P.salt;
+ function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+ function hex(u){return Array.prototype.map.call(u,function(x){return('0'+x.toString(16)).slice(-2)}).join('');}
+ function unhex(h){var u=new Uint8Array(h.length/2);for(var i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);return u;}
+ function derive(pw){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']).then(function(k){
+   return crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(P.salt),iterations:P.iter,hash:'SHA-256'},k,256);
+  }).then(function(bits){return new Uint8Array(bits);});
+ }
+ function open(raw){
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).then(function(k){
+   return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.iv)},k,b64(P.data));
+  }).then(function(buf){
+   var html=new TextDecoder().decode(buf);
+   document.open();document.write(html);document.close();
+  });
+ }
+ var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+ if(saved){
+  document.getElementById('f').style.visibility='hidden';
+  var auto=function(){open(unhex(saved)).catch(function(){try{localStorage.removeItem(KEY);}catch(e){}document.getElementById('f').style.visibility='';});};
+  if(document.readyState==='complete')setTimeout(auto,0);else window.addEventListener('load',function(){setTimeout(auto,0);});
+ }
+ var f=document.getElementById('f'),pw=document.getElementById('pw'),b=document.getElementById('b'),e=document.getElementById('e');
+ f.addEventListener('submit',function(ev){
+  ev.preventDefault();if(!pw.value)return;
+  b.disabled=true;b.textContent='여는 중…';e.textContent='';
+  var remember=document.getElementById('rm').checked;
+  derive(pw.value).then(function(r){
+   return open(r).then(function(){if(remember){try{localStorage.setItem(KEY,hex(r));}catch(x){}}});
+  }).catch(function(){
+   b.disabled=false;b.textContent='입장하기';e.textContent='비밀번호가 맞지 않아요';
+   f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');pw.select();
+  });
+ });
+})();
+</script>
+</body></html>

@@ -1,0 +1,5 @@
+# 암호화 전 원본 — 절대 커밋 금지
+source/
+*.orig.html
+.claude/
+node_modules/
