@@ -3,3 +3,6 @@ source/
 *.orig.html
 .claude/
 node_modules/
+
+# 기획 문서·시안 — 로컬 전용
+docs/
